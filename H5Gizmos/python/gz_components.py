@@ -422,17 +422,31 @@ class Component:
     _postbox_handlers = None
 
     def serve_postbox(self, url_file_name, callback, constructor=None):
-        "Serve a postbox for handling POST requests."
-        if self.gizmo is not None:
+        """Serve a postbox for handling POST or GET requests.
+
+        The callback should have the signature expected by gz_PostBox.InterpretedPostBox.
+
+            callback(body, query_parameters)
+
+        body is the content of the POST request as bytes, None for a GET request.
+        query_parameters is a str->str dictionary of query parameters from the URL.
+        """
+        print("Serving postbox for", url_file_name, "with constructor", constructor)
+        def serve_postbox_when_started(constructor=constructor):
+            print("Starting postbox for", url_file_name)
+            from . import gz_PostBox
             if self._postbox_handlers is None:
                 self._postbox_handlers = {}
+            if constructor is None:
+                constructor = gz_PostBox.InterpretedPostBox
             handler = self.gizmo._serve_postbox(url_file_name, callback, constructor=constructor)
             self._postbox_handlers[url_file_name] = handler
+            print("Postbox handler registered for", url_file_name)
             return handler
-        return self.dependency("_serve_postbox", (url_file_name, callback, constructor))
+        return self.call_when_started(serve_postbox_when_started)
 
     def postbox_url(self, url_file_name, *path):
-        "Return the URL for a previously served postbox."
+        "Return the URL for a previously configured postbox."
         if self._postbox_handlers is None:
             raise ValueError("No postbox handlers have been registered.")
         handler = self._postbox_handlers.get(url_file_name)

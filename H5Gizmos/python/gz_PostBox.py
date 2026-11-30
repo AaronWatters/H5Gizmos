@@ -1,4 +1,6 @@
 
+import traceback
+
 from . import gizmo_server
 from H5Gizmos import new_identifier
 
@@ -7,7 +9,7 @@ STDInterface = gizmo_server.STDInterface
 class RawPostBox:
 
     """
-    A post/get end point which triggers a callback when it receives a POST request.
+    A post/get end point which triggers a callback when it receives a POST or GET request.
 
     Callback signature of form:
 
@@ -34,8 +36,9 @@ class RawPostBox:
 
     async def handle_get(self, info, request, interface=STDInterface):
         try:
-            self.process_request(info, request)
+            await self.process_request(info, request)
         except Exception as e:
+            traceback.print_exc()
             status = 501
             msg = ("Error processing request: \n" + str(e))
             response_bytes = msg.encode()
@@ -47,8 +50,32 @@ class RawPostBox:
     async def handle_post(self, info, request, interface=STDInterface):
         return await self.handle_get(info, request, interface=interface)
 
-    def process_request(self, info, request):
+    async def process_request(self, info, request):
         self.callback(info, request)
+
+class InterpretedPostBox(RawPostBox):
+
+    """
+    A post/get end point which interprets the request and triggers a callback.
+
+    callback signature of form:
+
+        callback(body, query_parameters)
+
+    body is the content of the POST request as bytes, None for a GET request.
+    query_parameters is a str->str dictionary of query parameters from the URL.
+    """
+
+    def __init__(self, filename, callback, for_gizmo, response_content_type="text/plain", response_text="OK"):
+        self.interpreted_callback = callback
+        super().__init__(filename, None, for_gizmo, response_content_type, response_text)
+
+    async def process_request(self, info, request):
+        body = None
+        if request.method == "POST":
+            body = await request.content.read()
+        query_parameters = dict(request.query)
+        self.interpreted_callback(body, query_parameters)
 
 '''not ready for publication
 class MethodPostBox(RawPostBox):
