@@ -24,6 +24,9 @@ class BytesPostBack(gizmo_server.FileGetter):
         where body is bytes and json is a dict-like.
         The text is returned as the response to the POST.
         The status should be None or an HTTP status code (like 404 meaning not found.)
+
+        Only posts expected by wait_for_post are accepted; unexpected posts
+        receive a 404 response.
         """
         if processor is None:
             processor = self.default_processor
