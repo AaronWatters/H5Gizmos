@@ -494,6 +494,12 @@ class Gizmo:
             relative_url = self.relative_url(filename)
             self._remote_css(relative_url, check=False)
 
+    def _serve_postbox(self, url_file_name, callback,constructor=None):
+        for_gizmo = self
+        mgr = self._manager
+        handler = mgr.serve_postbox(url_file_name, callback, for_gizmo, constructor=constructor)
+        return handler
+
     def _serve_folder(self, url_file_name, os_path, module_file_path=None):
         """
         Serve all files below os_path using prefix url_file_name

@@ -419,6 +419,27 @@ class Component:
             return self.gizmo._serve_folder(url_file_name, os_path, module_file_path)
         return self.dependency("_serve_folder", (url_file_name, os_path, module_file_path))
 
+    _postbox_handlers = None
+
+    def serve_postbox(self, url_file_name, callback, constructor=None):
+        "Serve a postbox for handling POST requests."
+        if self.gizmo is not None:
+            if self._postbox_handlers is None:
+                self._postbox_handlers = {}
+            handler = self.gizmo._serve_postbox(url_file_name, callback, constructor=constructor)
+            self._postbox_handlers[url_file_name] = handler
+            return handler
+        return self.dependency("_serve_postbox", (url_file_name, callback, constructor))
+
+    def postbox_url(self, url_file_name, *path):
+        "Return the URL for a previously served postbox."
+        if self._postbox_handlers is None:
+            raise ValueError("No postbox handlers have been registered.")
+        handler = self._postbox_handlers.get(url_file_name)
+        if handler is None:
+            raise ValueError("No postbox handler found for URL file name: " + repr(url_file_name))
+        return handler.endpoint(*path)
+
     def relative_js(self, js_url, in_body=False, check=True):
         "Load a Javascript URL from a locally served folder."
         return self.dependency("_relative_js", (js_url, in_body, check))

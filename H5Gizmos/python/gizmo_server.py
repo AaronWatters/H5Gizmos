@@ -759,6 +759,13 @@ class GizmoManager:
         handler = FolderGetter(full_path, url_file_name, self, interface=interface)
         return self.add_http_handler(url_file_name, handler)
 
+    def serve_postbox(self, url_file_name, callback, for_gizmo, constructor=None):
+        from . import gz_PostBox
+        if constructor is None:
+            constructor = gz_PostBox.RawPostBox
+        handler = constructor(url_file_name, callback, for_gizmo)
+        return self.add_http_handler(url_file_name, handler)
+
     def add_http_handler(self, filename, handler):
         self.filename_to_http_handler[filename] = handler
         return handler
