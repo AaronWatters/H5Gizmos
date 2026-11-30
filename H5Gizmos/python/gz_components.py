@@ -431,9 +431,9 @@ class Component:
         body is the content of the POST request as bytes, None for a GET request.
         query_parameters is a str->str dictionary of query parameters from the URL.
         """
-        print("Serving postbox for", url_file_name, "with constructor", constructor)
+        #print("Serving postbox for", url_file_name, "with constructor", constructor)
         def serve_postbox_when_started(constructor=constructor):
-            print("Starting postbox for", url_file_name)
+            #print("Starting postbox for", url_file_name)
             from . import gz_PostBox
             if self._postbox_handlers is None:
                 self._postbox_handlers = {}
@@ -441,7 +441,7 @@ class Component:
                 constructor = gz_PostBox.InterpretedPostBox
             handler = self.gizmo._serve_postbox(url_file_name, callback, constructor=constructor)
             self._postbox_handlers[url_file_name] = handler
-            print("Postbox handler registered for", url_file_name)
+            #print("Postbox handler registered for", url_file_name)
             return handler
         return self.call_when_started(serve_postbox_when_started)
 

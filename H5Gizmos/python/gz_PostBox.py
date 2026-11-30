@@ -3,6 +3,7 @@ import traceback
 
 from . import gizmo_server
 from H5Gizmos import new_identifier
+import numpy as np
 
 STDInterface = gizmo_server.STDInterface
 
@@ -76,6 +77,45 @@ class InterpretedPostBox(RawPostBox):
             body = await request.content.read()
         query_parameters = dict(request.query)
         self.interpreted_callback(body, query_parameters)
+
+def prepare_array(body, query_parameters):
+    """
+    Prepare an array buffer from the request body and query parameters.
+
+    Require parameters like:
+        {'shape': '3,4', 'dtype': 'float32'}
+
+    The body should contain the raw bytes of the array data matching 
+    the specified shape and dtype.
+
+    Return the numpy array constructed from the body, shape, and dtype.
+    """
+    shape_str = query_parameters.get('shape')
+    dtype = query_parameters.get('dtype')
+    if shape_str is None or dtype is None:
+        raise ValueError("Missing required query parameters 'shape' or 'dtype'.")
+    shape = tuple(map(int, shape_str.split(',')))
+    return np.frombuffer(body, dtype=dtype).reshape(shape)
+
+class ArrayPostBox(InterpretedPostBox):
+
+    """
+    A post/get end point which interprets the request and prepares an array buffer.
+
+    callback signature of form:
+
+        callback(array, query_parameters)
+
+    array is the numpy array constructed from the POST body and query parameters.
+    query_parameters is a str->str dictionary of query parameters from the URL.
+    """
+    def __init__(self, filename, callback, for_gizmo, response_content_type="text/plain", response_text="OK"):
+        self.array_callback = callback
+        super().__init__(filename, self.dispatch_array, for_gizmo, response_content_type, response_text)
+
+    def dispatch_array(self, body, query_parameters):
+        array = prepare_array(body, query_parameters)
+        self.array_callback(array, query_parameters)
 
 '''not ready for publication
 class MethodPostBox(RawPostBox):

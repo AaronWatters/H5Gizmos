@@ -91,7 +91,9 @@ class Zoomer(gz_jQuery.jQueryComponent):
     def update_img(self, img_data):
         # don't allow change of shape (for now)
         if img_data.shape != self.img_data.shape:
-            raise ValueError("New image must have the same shape as the original")
+            #raise ValueError("New image must have the same shape as the original")
+            self.view_data = img_data.copy()
+            self._on_started() # reinitialize the zoomer if the image shape changes
         self.img_data = img_data
         self.set_view_data(img_data)
         self.zoomer_proxy.reload()
